@@ -1,0 +1,68 @@
+name: Test formula
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+env:
+  FORMULA: opendataensemble/tap/synk
+  HOMEBREW_NO_AUTO_UPDATE: 1
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS ARM64, os: macos-26 }
+          - { name: macOS AMD64, os: macos-26-intel }
+          - { name: Linux ARM64, os: ubuntu-24.04-arm }
+          - { name: Linux AMD64, os: ubuntu-24.04 }
+    steps:
+      # Also checks out this repository as the tap.
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+
+      - name: Trust the formula
+        run: brew trust --formula "$FORMULA"
+
+      - name: Check style
+        run: brew style "$FORMULA"
+
+      - name: Audit
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+        run: brew audit --strict --online --formula "$FORMULA"
+
+      - name: Install
+        run: brew install "$FORMULA"
+
+      - name: Test
+        run: brew test "$FORMULA"
+
+      - name: Check command and completions
+        run: |
+          prefix="$(brew --prefix)"
+          test -x "$prefix/bin/synk"
+          test -s "$prefix/etc/bash_completion.d/synk"
+          test -s "$prefix/share/zsh/site-functions/_synk"
+          test -s "$prefix/share/fish/vendor_completions.d/synk.fish"
+
+      - name: Uninstall
+        run: brew uninstall "$FORMULA"
