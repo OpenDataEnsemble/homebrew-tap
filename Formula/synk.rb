@@ -27,6 +27,8 @@ class Synk < Formula
 
   def install
     bin.install Dir["synkronus-cli-*"].first => "synk"
+    # Release binaries download without execute permission.
+    chmod 0755, bin/"synk"
     generate_completions_from_executable(bin/"synk", "completion")
   end
 
