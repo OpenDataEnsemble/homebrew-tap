@@ -1,6 +1,8 @@
 # Open Data Ensemble Homebrew tap
 
-[Homebrew](https://brew.sh) formula for `synk`, the [Synkronus CLI](https://docs.opendataensemble.org/docs/reference/synkronus-cli). It installs the stable release binaries from [OpenDataEnsemble/ode](https://github.com/OpenDataEnsemble/ode/releases) on macOS and Linux (AMD64 and ARM64).
+[Homebrew](https://brew.sh) formula for `synk`, the [Synkronus CLI](https://docs.opendataensemble.org/docs/reference/synkronus-cli). It installs the stable release binaries from [OpenDataEnsemble/ode](https://github.com/OpenDataEnsemble/ode/releases) on macOS (Apple silicon and Intel).
+
+On Linux and Windows, use the [other install options](https://docs.opendataensemble.org/docs/reference/synkronus-cli#installation).
 
 ## Install
 
@@ -9,7 +11,7 @@ brew install opendataensemble/tap/synk
 synk version
 ```
 
-Use the full name shown above. It tells Homebrew to trust this formula without trusting everything in the tap.
+Use the full name shown above. Homebrew may ask you to confirm that you trust the formula. The full name limits that trust to `synk`, not everything in the tap.
 
 `synk version` also tries to contact your Synkronus server, so a server error is expected before you log in.
 
