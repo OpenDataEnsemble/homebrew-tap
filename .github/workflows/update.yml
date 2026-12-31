@@ -1,0 +1,67 @@
+name: Update formula
+
+# Started by the ODE release workflow once the CLI binaries are uploaded.
+# Can also be started by hand from the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-formula
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the update branch
+      pull-requests: write # open the pull request
+      actions: write # start the formula tests
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The "latest" release is never a draft or prerelease.
+      - name: Update the formula
+        id: update
+        run: |
+          gh api repos/OpenDataEnsemble/ode/releases/latest > "$RUNNER_TEMP/release.json"
+          version="$(python3 scripts/update_formula.py "$RUNNER_TEMP/release.json" Formula/synk.rb)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Open a pull request
+        if: steps.update.outputs.version != ''
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          branch="update/synk-$VERSION"
+          # Includes closed pull requests, so a rejected update is not reopened.
+          existing="$(gh pr list --head "$branch" --state all --json url --jq '.[0].url // empty')"
+          if [[ -n "$existing" ]]; then
+            echo "Already proposed: $existing"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "chore: update synk to $VERSION" -- Formula/synk.rb
+          # Without a pull request, an existing branch is left over from a failed run.
+          git push --force origin "$branch"
+
+          # Pull requests opened with this token may not start the tests, so start them here.
+          gh workflow run tests.yml --ref "$branch"
+
+          gh pr create --base main --head "$branch" \
+            --title "chore: update synk to $VERSION" \
+            --body "Updates \`synk\` to [v$VERSION](https://github.com/OpenDataEnsemble/ode/releases/tag/v$VERSION). Both macOS binaries were downloaded and match their published SHA-256.
+
+          Opened automatically by the update workflow. Review the release before approving."

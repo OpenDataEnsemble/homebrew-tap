@@ -38,6 +38,10 @@ To switch to Homebrew:
 
 Your Synkronus settings are not affected.
 
+## New releases
+
+The [update workflow](.github/workflows/update.yml) opens a pull request for each new stable ODE release. Release candidates are skipped. The ODE release workflow starts it. If that fails, start **Update formula** from the Actions tab.
+
 ## Problems
 
 Report them in the [ODE issue tracker](https://github.com/OpenDataEnsemble/ode/issues).
